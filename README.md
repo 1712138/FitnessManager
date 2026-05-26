@@ -32,3 +32,6 @@ npm run dev
 添加更多功能：活体检测、数据统计图表、会员卡种管理
 完善错误处理：图片质量校验、重复签到拦截
 
+# 关于上传代码
+## git config --global credential.helper manager-core
+
