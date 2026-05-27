@@ -4,10 +4,10 @@
 import base64
 import hashlib
 from datetime import datetime
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from database import get_db, init_db
-from models import MemberCreate, AdminLogin, MemberResponse, CheckinResponse
+from models import MemberCreate, MemberUpdate, AdminLogin, FaceCheckinRequest, MemberResponse, CheckinResponse
 from face_api import upload_face, search_face, delete_person
 import config
 
@@ -74,9 +74,9 @@ def get_members():
 
 @app.post("/api/members")
 async def create_member(
-    name: str,
-    phone: str,
-    membership_expire: str = None,
+    name: str = Form(...),
+    phone: str = Form(...),
+    membership_expire: str = Form(None),
     file: UploadFile = File(None)  # 人脸照片文件
 ):
     """添加会员（含人脸照片上传）"""
@@ -136,11 +136,12 @@ def delete_member(member_id: int):
 # ==================== 人脸识别签到 ====================
 
 @app.post("/api/checkin")
-def face_checkin(image_base64: str):
+def face_checkin(data: FaceCheckinRequest):
     """
     人脸识别签到
     :param image_base64: 前端摄像头拍摄的照片base64编码
     """
+    image_base64 = data.image_base64
     # 调用腾讯云人脸搜索
     result = search_face(image_base64)
     
@@ -189,17 +190,17 @@ def face_checkin(image_base64: str):
     }
 
 @app.get("/api/checkins")
-def get_checkins(member_id: int = None):
+def get_checkins(member_phone: str = None):
     """获取签到记录"""
     conn = get_db()
     cursor = conn.cursor()
     
-    if member_id:
+    if member_phone:
         cursor.execute(
             """SELECT c.*, m.name as member_name, m.phone as member_phone 
                FROM checkins c JOIN members m ON c.member_id = m.id 
-               WHERE c.member_id=? ORDER BY c.checkin_time DESC""",
-            (member_id,)
+               WHERE c.member_phone=? ORDER BY c.checkin_time DESC""",
+            (member_phone,)
         )
     else:
         cursor.execute(
@@ -211,15 +212,18 @@ def get_checkins(member_id: int = None):
     checkins = cursor.fetchall()
     conn.close()
     
-    return [
+    result = [
         {
             "id": c["id"],
+            "member_id": c["member_id"],
             "member_name": c["member_name"],
             "member_phone": c["member_phone"],
             "checkin_time": c["checkin_time"]
         }
         for c in checkins
     ]
+    print(result)
+    return result
 
 # ==================== 启动入口 ====================
 if __name__ == "__main__":

@@ -6,6 +6,7 @@
       <thead>
         <tr>
           <th>ID</th>
+          <th>会员ID</th>
           <th>会员姓名</th>
           <th>手机号</th>
           <th>签到时间</th>
@@ -14,6 +15,7 @@
       <tbody>
         <tr v-for="record in records" :key="record.id">
           <td>{{ record.id }}</td>
+          <td>{{ record.member_id }}</td>
           <td>{{ record.member_name }}</td>
           <td>{{ record.member_phone }}</td>
           <td>{{ record.checkin_time }}</td>
