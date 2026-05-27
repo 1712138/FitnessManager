@@ -139,7 +139,7 @@ def delete_member(member_id: int):
 def face_checkin(data: FaceCheckinRequest):
     """
     人脸识别签到
-    :param image_base64: 前端摄像头拍摄的照片base64编码
+    :param FaceCheckinRequest: 前端传来的照片base64编码
     """
     image_base64 = data.image_base64
     # 调用腾讯云人脸搜索
