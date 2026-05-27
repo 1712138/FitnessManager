@@ -33,5 +33,5 @@ npm run dev
 完善错误处理：图片质量校验、重复签到拦截
 
 # 关于上传代码
-## git config --global credential.helper manager-core
+ssh-add $env:USERPROFILE\.ssh\id_ed25519
 
