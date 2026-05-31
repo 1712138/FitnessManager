@@ -1,13 +1,13 @@
 # 工具环境准备
 ## 1. 克隆准备工作
 ### 1.1 在 C:\Users\Administrator 下创建 .ssh 目录，再创建 config 文件，内容如下：
-Host github.com
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/id_1712138
-    IdentitiesOnly yes
-    # 如果要走代理，需取消下面的注释，并换成你的 git 安装位置和代理端口
-    # ProxyCommand E:\Git\mingw64\bin\connect -S 127.0.0.1:7897 %h %p
+Host github.com  
+    HostName github.com  
+    User git  
+    IdentityFile ~/.ssh/id_1712138  
+    IdentitiesOnly yes  
+    # 如果要走代理，需取消下面的注释，并换成你的 git 安装位置和代理端口  
+    # ProxyCommand E:\Git\mingw64\bin\connect -S 127.0.0.1:7897 %h %p  
 
 ### 1.2 将 backend 下的密钥文件 id_1712138 复制到 C:\Users\Administrator\\.ssh
 
