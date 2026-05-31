@@ -9,9 +9,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import get_db, init_db
 from models import MemberCreate, MemberUpdate, AdminLogin, FaceCheckinRequest, MemberResponse, CheckinResponse
 from face_api import upload_face, search_face, delete_person
+from contextlib import asynccontextmanager
 import config
 
-app = FastAPI(title="健身房人脸识别管理系统")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 这里放置原 startup_event 中的代码 例如：加载模型、连接数据库
+    """启动时初始化数据库"""
+    init_db()
+    # print("系统启动完成！")
+    print("Application is starting up...")
+    
+    yield  # 应用会在这里运行，处理请求
+    
+    # 这里放置原 shutdown_event 中的代码 例如：释放资源、断开数据库连接
+    print("Application is shutting down...")
+
+app = FastAPI(lifespan=lifespan, title="健身房人脸识别管理系统")
+# app = FastAPI(title="健身房人脸识别管理系统")
 
 # 允许跨域（前端开发时需要）
 app.add_middleware(
@@ -22,11 +37,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-def startup():
-    """启动时初始化数据库"""
-    init_db()
-    print("系统启动完成！")
+# @app.on_event("startup")
+# def startup():
+#     """启动时初始化数据库"""
+#     init_db()
+#     print("系统启动完成！")
 
 # ==================== 管理员相关 ====================
 
@@ -228,4 +243,4 @@ def get_checkins(member_phone: str = None):
 # ==================== 启动入口 ====================
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_config=None)
