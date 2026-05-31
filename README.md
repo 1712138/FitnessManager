@@ -23,7 +23,7 @@ py install 3
 
 # 运行步骤
 ## 1. 后端启动，安装依赖包
-cd backend
+cd backend  
 pip install fastapi uvicorn tencentcloud-sdk-python python-multipart
 ### 1.1 修改 config.py 填入腾讯云密钥 申请地址：
 https://console.cloud.tencent.com/aiface
@@ -45,9 +45,9 @@ nvm list available
 ### 2.3 安装指定版本的 nodejs，比如安装最新版本
 nvm install 26.2.0
 ### 2.4 安装前端依赖
-cd frontend
-npm install
-npm install axios
+cd frontend  
+npm install  
+npm install axios  
 ### 2.5 运行前端
 npm run dev
 ### 2.6 浏览器访问前端 
