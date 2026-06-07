@@ -109,7 +109,7 @@ async function handleCheckin() {
 // 查询签到历史
 async function searchHistory() {
   try {
-    const params = searchPhone.value ? { member_id: searchPhone.value } : {}
+    const params = searchPhone.value ? { member_phone: searchPhone.value } : {}
     const response = await axios.get(`${API_BASE}/checkins`, { params })
     history.value = response.data
   } catch (err) {
