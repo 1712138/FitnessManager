@@ -1,5 +1,5 @@
 # app.py
-# Run: uvicorn app:app --reload --host 0.0.0.0 --port 8000
+# 运行: uvicorn app:app --reload --host 0.0.0.0 --port 8000
 
 import base64
 import hashlib
@@ -9,11 +9,26 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import get_db, init_db
 from models import MemberCreate, MemberUpdate, AdminLogin, FaceCheckinRequest, MemberResponse, CheckinResponse
 from face_api import upload_face, search_face, delete_person
+from contextlib import asynccontextmanager
 import config
 
-app = FastAPI(title="Gym Face Recognition Management System")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 这里放置原 startup_event 中的代码 例如：加载模型、连接数据库
+    """启动时初始化数据库"""
+    init_db()
+    # print("系统启动完成！")
+    print("Application is starting up...")
+    
+    yield  # 应用会在这里运行，处理请求
+    
+    # 这里放置原 shutdown_event 中的代码 例如：释放资源、断开数据库连接
+    print("Application is shutting down...")
 
-# Allow CORS (required for frontend development)
+app = FastAPI(lifespan=lifespan, title="健身房人脸识别管理系统")
+# app = FastAPI(title="健身房人脸识别管理系统")
+
+# 允许跨域（前端开发时需要）
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -22,17 +37,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-def startup():
-    """Initialize the database at startup"""
-    init_db()
-    print("System startup complete!")
+# @app.on_event("startup")
+# def startup():
+#     """启动时初始化数据库"""
+#     init_db()
+#     print("系统启动完成！")
 
-# ==================== Admin Related ====================
+# ==================== 管理员相关 ====================
 
 @app.post("/api/admin/login")
 def admin_login(data: AdminLogin):
-    """Admin login"""
+    """管理员登录"""
     conn = get_db()
     cursor = conn.cursor()
     
@@ -45,15 +60,15 @@ def admin_login(data: AdminLogin):
     conn.close()
     
     if admin:
-        return {"success": True, "message": "Login successful", "token": "simple_admin_token"}
+        return {"success": True, "message": "登录成功", "token": "simple_admin_token"}
     else:
-        raise HTTPException(status_code=401, detail="Invalid username or password")
+        raise HTTPException(status_code=401, detail="用户名或密码错误")
 
-# ==================== Member Management ====================
+# ==================== 会员管理 ====================
 
 @app.get("/api/members")
 def get_members():
-    """Get all members list"""
+    """获取所有会员列表"""
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM members ORDER BY created_at DESC")
@@ -77,28 +92,28 @@ async def create_member(
     name: str = Form(...),
     phone: str = Form(...),
     membership_expire: str = Form(None),
-    file: UploadFile = File(None)  # Face photo file
+    file: UploadFile = File(None)  # 人脸照片文件
 ):
-    """Add member (with face photo upload)"""
+    """添加会员（含人脸照片上传）"""
     conn = get_db()
     cursor = conn.cursor()
     
     face_id = None
     face_url = None
     
-    # If a photo is uploaded, upload it to Tencent Cloud Face Library first
+    # 如果上传了照片，先上传到腾讯云人脸库
     if file:
-        # Read image and convert to base64
+        # 读取图片并转base64
         image_bytes = await file.read()
         image_base64 = base64.b64encode(image_bytes).decode('utf-8')
         
-        # Upload to Tencent Cloud Face Library
+        # 上传到腾讯云人脸库
         result = upload_face(image_base64, phone)
         if result["success"]:
             face_id = result.get("face_id")
         else:
             conn.close()
-            raise HTTPException(status_code=400, detail=f"Face upload failed: {result['error']}")
+            raise HTTPException(status_code=400, detail=f"人脸上传失败: {result['error']}")
     
     try:
         cursor.execute(
@@ -109,49 +124,49 @@ async def create_member(
         member_id = cursor.lastrowid
     except Exception as e:
         conn.close()
-        raise HTTPException(status_code=400, detail=f"Failed to add member: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"添加会员失败: {str(e)}")
     
     conn.close()
-    return {"success": True, "member_id": member_id, "message": "Member added successfully"}
+    return {"success": True, "member_id": member_id, "message": "会员添加成功"}
 
 @app.delete("/api/members/{member_id}")
 def delete_member(member_id: int):
-    """Delete member"""
+    """删除会员"""
     conn = get_db()
     cursor = conn.cursor()
     
-    # First retrieve the member's phone number (person_id) to delete the face from Tencent Cloud
+    # 先查出会员手机号（person_id），以便删除腾讯云人脸
     cursor.execute("SELECT phone FROM members WHERE id=?", (member_id,))
     member = cursor.fetchone()
     
     if member:
-        delete_person(member["phone"])  # Delete face record from Tencent Cloud Face Library
+        delete_person(member["phone"])  # 删除腾讯云人脸库记录
         cursor.execute("DELETE FROM members WHERE id=?", (member_id,))
         cursor.execute("DELETE FROM checkins WHERE member_id=?", (member_id,))
         conn.commit()
     
     conn.close()
-    return {"success": True, "message": "Member deleted successfully"}
+    return {"success": True, "message": "会员删除成功"}
 
-# ==================== Face Recognition Check-in ====================
+# ==================== 人脸识别签到 ====================
 
 @app.post("/api/checkin")
 def face_checkin(data: FaceCheckinRequest):
     """
-    Face recognition check-in
-    :param FaceCheckinRequest: Base64 encoded photo from the frontend
+    人脸识别签到
+    :param FaceCheckinRequest: 前端传来的照片base64编码
     """
     image_base64 = data.image_base64
-    # Call Tencent Cloud face search
+    # 调用腾讯云人脸搜索
     result = search_face(image_base64)
     
     if not result["success"]:
-        raise HTTPException(status_code=400, detail=result.get("error", "Face recognition failed"))
+        raise HTTPException(status_code=400, detail=result.get("error", "人脸识别失败"))
     
-    person_id = result["person_id"]  # This stores the phone number
+    person_id = result["person_id"]  # 这里存的是手机号
     score = result["score"]
     
-    # Find member by phone number
+    # 根据手机号查找会员
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM members WHERE phone=?", (person_id,))
@@ -159,30 +174,30 @@ def face_checkin(data: FaceCheckinRequest):
     
     if not member:
         conn.close()
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="会员不存在")
     
-    # Check if membership has expired
+    # 检查会员是否过期
     if member["membership_expire"]:
         expire_date = datetime.strptime(member["membership_expire"], "%Y-%m-%d")
         if expire_date < datetime.now():
             conn.close()
-            raise HTTPException(status_code=400, detail="Membership has expired")
+            raise HTTPException(status_code=400, detail="会员已过期")
     
-    # Record check-in
+    # 记录签到
     cursor.execute(
         "INSERT INTO checkins (member_id) VALUES (?)",
         (member["id"],)
     )
     conn.commit()
     
-    # Get check-in time
+    # 获取签到时间
     cursor.execute("SELECT * FROM checkins WHERE id=?", (cursor.lastrowid,))
     checkin = cursor.fetchone()
     conn.close()
     
     return {
         "success": True,
-        "message": f"Check-in successful! Welcome {member['name']}",
+        "message": f"签到成功！欢迎 {member['name']}",
         "member_name": member["name"],
         "member_phone": member["phone"],
         "score": score,
@@ -191,7 +206,7 @@ def face_checkin(data: FaceCheckinRequest):
 
 @app.get("/api/checkins")
 def get_checkins(member_phone: str = None):
-    """Get check-in records"""
+    """获取签到记录"""
     conn = get_db()
     cursor = conn.cursor()
     
@@ -225,7 +240,7 @@ def get_checkins(member_phone: str = None):
     print(result)
     return result
 
-# ==================== Entry Point ====================
+# ==================== 启动入口 ====================
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_config=None)
