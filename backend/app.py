@@ -243,4 +243,21 @@ def get_checkins(member_phone: str = None):
 # ==================== 启动入口 ====================
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_config=None)
+    
+    host = "0.0.0.0"
+    port = 8000
+    
+    print(f"🚀 健身房人脸识别管理系统启动中...")
+    print(f"📡 后端API地址: http://localhost:{port}")
+    print(f"📖 API文档地址: http://localhost:{port}/docs")
+    print(f"🏋️  前端签到页面: http://localhost:5173/checkin")
+    print(f"👤 管理后台入口: http://localhost:5173/admin/login")
+    
+    uvicorn.run(
+        "app:app",
+        host=host,
+        port=port,
+        reload=True,
+        log_level="info",
+        log_config=None
+    )

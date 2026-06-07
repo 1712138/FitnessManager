@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "chrome",
+      "request": "launch",
+      "name": "🔥 调试 Vue + Vite",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/frontend",
+      "sourceMapPathOverrides": {
+        "/@fs/*": "${workspaceFolder}/frontend/*"
+      },
+      "preLaunchTask": "npm: dev"
+    }
+  ]
+}
