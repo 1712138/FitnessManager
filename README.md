@@ -1,109 +1,61 @@
-# FitnessManager: Gym Face Check-in and Equipment Guide
+# FitnessManager · 健身房人脸签到与器械导览
 
-A FastAPI and SQLite backend with a Vue 3 and Vite frontend. The app supports macOS and Windows. Members are checked in automatically when the camera recognizes a registered face through Tencent Cloud, then can browse an illustrated equipment guide. Administrators can manage members, review check-ins, view dashboard metrics, and update equipment availability.
+简体中文 · [English](README.en.md)
 
-## Requirements and configuration
+FitnessManager 是一个面向健身房前台、会员和管理员的毕业设计项目。会员可以通过摄像头签到，查看场馆平面图和器械使用指南。管理员可以管理会员、查看签到记录和仪表盘，并维护器械使用状态。
 
-Install Python 3.10+ and Node.js 18+ (Node.js 24 LTS recommended). Enable the Tencent Cloud Face Recognition service and create a face group. Copy `backend/.env.example` to `backend/.env`, then set your Tencent Cloud SecretId, SecretKey, face group ID, and a new `ADMIN_PASSWORD`. Keep secrets out of `config.py` and version control. The `.env` file is ignored by Git. On startup, the backend creates or updates the administrator password from `ADMIN_PASSWORD`.
+前端使用 Vue 3、Vite 和 MediaPipe，后端使用 FastAPI、SQLite 和腾讯云人脸识别。项目支持 macOS 和 Windows。
 
-## Start the whole project
+## 配置与启动
 
-From the `FitnessManager-main` folder, run **one command**. The launcher starts the API and website, opens the check-in page, and stops the services it started when you press `Ctrl+C`. It reuses this project's services if they are already running.
+1. 安装 Python 3.10+ 和 Node.js 18+。前端推荐使用 Node.js 24 LTS。
+2. 在腾讯云开通人脸识别服务并创建人员库。
+3. 将 [`backend/.env.example`](backend/.env.example) 复制为 `backend/.env`，填写 `TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY` 和 `FACE_GROUP_ID`，并设置新的 `ADMIN_PASSWORD`。服务启动时会据此创建或更新管理员密码。请将真实凭据留在本地 `.env`。
+4. 在项目根目录运行启动脚本。
 
-macOS:
+   **macOS**
 
-```zsh
-python3 start.py
-```
+   ```bash
+   python3 start.py
+   ```
 
-Windows PowerShell:
+   **Windows PowerShell**
 
-```powershell
-py start.py
-```
+   ```powershell
+   py start.py
+   ```
 
-If `py` is unavailable on Windows, use `python start.py`. For a headless start, add `--no-browser`. Set up `backend/.env` first as described above. Leave the terminal open while using the website.
+   Windows 上也可使用 `python start.py`。加上 `--no-browser` 可跳过打开浏览器。
 
-The launcher can run with the macOS system Python 3.9 used by some VS Code setups. The backend still needs Python 3.10+ and runs from `backend/.venv`; the startup script selects a suitable version when creating that environment. If you debug backend code in VS Code, select `backend/.venv/bin/python` as the interpreter on macOS.
+启动脚本会启动前后端并打开签到页。保持终端运行，按 `Ctrl+C` 可停止此脚本启动的服务。后端使用 `backend/.venv`，脚本可以在 macOS 的 Python 3.9 下启动，再为后端选择 Python 3.10 或更高版本。
 
-## Start the services separately (optional)
+| 入口 | 用途 |
+| --- | --- |
+| [会员签到](http://localhost:5173/checkin) | 使用摄像头完成人脸签到 |
+| [管理后台](http://localhost:5173/admin/login) | 登记会员、查询记录、管理器械状态 |
+| [API 文档](http://localhost:8000/docs) | 查看和调试 FastAPI 接口 |
 
-### macOS
+如需分别启动服务，可在两个终端中运行 [`scripts/`](scripts/) 下对应系统的后端和前端脚本。macOS 可直接运行 `./scripts/start-backend-macos.sh` 和 `./scripts/start-frontend-macos.sh`。Windows 可通过 `powershell -NoProfile -ExecutionPolicy Bypass -File` 分别运行 `scripts/start-backend-windows.ps1` 和 `scripts/start-frontend-windows.ps1`。
 
-Open Terminal in the project folder and create the configuration file if needed:
+## 签到与器械导览
 
-```zsh
-[[ -f backend/.env ]] || cp backend/.env.example backend/.env
-open -e backend/.env
-```
+- **签到**：在 localhost 或 HTTPS 页面授予相机权限后，浏览器通过 MediaPipe BlazeFace 检测人脸。仅当单张人脸大小合适且连续四帧保持稳定时，才发送一帧至腾讯云进行识别。同一会员两分钟内重复签到时，后端会复用原记录。
+- **会员主页**：签到成功后进入 `/member`，可查看训练天数、连续训练记录、场馆平面图和每周 1–6 天的训练安排。页面空闲 3 分钟或打开满 15 分钟后退出会员会话。
+- **场馆与器械**：可从平面图进入区域或器械指南。12 个区域的初始人数和 36 类器械的初始库存、占用均为演示数据。管理员可更新器械状态，也可通过 `PUT /api/zones/{slug}` 更新区域人数。区域接口以 `demo` 或 `staff` 标识数据来源。
+- **可选活体检测**：开通腾讯云相应服务后，可在 `backend/.env` 设置 `FACE_LIVENESS_ENABLED=true` 和 `FACE_LIVENESS_MIN_SCORE=40`，再重启后端。该检查默认关闭。启用后，后端会在写入签到前检查同一张采集图片，低分或接口调用失败会阻止签到。
 
-Run these scripts in separate Terminal windows:
+## 本地验证
 
-```zsh
-./scripts/start-backend-macos.sh
-```
+以下测试可以在本地运行，无需调用腾讯云。
 
-```zsh
-./scripts/start-frontend-macos.sh
-```
-
-### Windows
-
-Open PowerShell in the project folder and create the configuration file if needed:
-
-```powershell
-if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
-notepad backend/.env
-```
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-backend-windows.ps1
-```
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-frontend-windows.ps1
-```
-
-The scripts create a Python virtual environment, install backend dependencies, and run `npm ci` for the frontend when needed. Open http://localhost:5173 for the app and http://localhost:8000/docs for API documentation. Administrator sessions expire after eight hours or when the backend restarts.
-
-## Equipment availability
-
-At `/checkin`, camera permission starts automatic scanning; no button press is needed. MediaPipe BlazeFace runs **in the browser** and only sends a frame for cloud recognition after one sufficiently large face stays steady across four sampled frames. Empty scenes and multiple faces are not sent. Recognition requests never overlap. A failed match can retry up to three times for the same continuous appearance; the person must step away before another round. The page pauses scanning in a hidden tab and stops the camera after success. The backend reuses a member's check-in made within the previous two minutes to prevent rapid duplicate records.
-
-After a successful face check-in, the member is taken to `/member`. The member view and equipment guide close after **three minutes without activity**, or **15 minutes total**, and a reload cannot restore an expired session. This is a browser kiosk privacy measure; the frontend session is not a server-side access-control credential. The member home shows a daily motivational quote, unique workout days, a consecutive-day streak, an interactive gym floor plan, and a selectable 1–6 day training split. Hover over or focus any floor-plan area to see its count and crowding level. Select a zone on the map to open its equipment guide or area information. Area snapshots refresh every 15 seconds while the page is visible.
-
-### Optional static liveness check
-
-Tencent Cloud's high-accuracy `DetectLiveFaceAccurate` API can be enabled after the Face Recognition service and this API are available to your account. Add these values to `backend/.env`, then restart the backend:
-
-```text
-FACE_LIVENESS_ENABLED=true
-FACE_LIVENESS_MIN_SCORE=40
-```
-
-The default is `false` to avoid unexpected charges and to keep the demo usable before the service is enabled. The backend searches for a registered member first, then checks the **same captured image** for a static spoof before writing the check-in. A low score or service failure blocks the check-in. The recommended threshold of 40 comes from [Tencent's API documentation](https://cloud.tencent.com/document/product/867/48501). This is static photo anti-spoofing, not depth sensing or a physical access-control guarantee. The Tencent API may be billed per request; check your account's current price and quota before enabling it. Never put Tencent credentials in frontend code.
-
-Browser detection uses the official [MediaPipe Face Detector](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector/web_js) and [BlazeFace short-range model](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector/index). The model is stored in `frontend/public/models/`; `npm run dev` and `npm run build` copy the MediaPipe WebAssembly runtime from the installed package to `frontend/public/mediapipe/`. These assets run locally on both macOS and Windows. Camera access requires localhost or HTTPS and browser permission.
-
-To validate the local implementation without calling Tencent Cloud:
-
-```text
+```bash
 cd backend
-.venv/bin/python -m unittest discover -s tests -v  # macOS
-# Windows: .venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s tests -v
 cd ../frontend
-npm run build
 npm test
+npm run build
 ```
 
-The 12 area counts initially contain **sample values**. The app has no people-counting sensors, so it does not claim these are live measurements. Staff can replace a sample count with a current reading through the administrator-only `PUT /api/zones/{slug}` endpoint; the public `GET /api/zones` response marks each count as `demo` or `staff`. The floor plan labels sample counts accordingly.
+Windows 后端测试请使用 `.venv\Scripts\python.exe -m unittest discover -s tests -v`。更多验证步骤见 [签到验证记录](docs/checkin-validation.md)。
 
-The supplied demonstration inventory sets each of the 36 equipment types to 20 units, with 10 in use. These are example values, not sensor readings. Availability can be updated manually by staff in the Admin Portal under **Equipment Status**. The app does not detect machine occupancy automatically.
-
-Images in `frontend/public/equipment/`, `frontend/public/equipment-guides/`, and `frontend/public/zones/` are sourced from the provided image assets folder. Replace an image with a matching slug filename to update a guide entry. General safety guidance is educational; ask gym staff to demonstrate unfamiliar machines.
-
-## Troubleshooting and next steps
-
-Tencent Cloud access also depends on key permissions, active service, quota, and the correct face group ID. Rotate any previously exposed key in the Tencent Cloud console. Never share your `.env` file or SecretKey.
-
-Possible future improvements include active challenge-based liveness, configurable check-in limits, salted password hashes, server-side member sessions, member editing, and automatic occupancy sensing or staff check-out controls.
+项目的 [`backend/`](backend/) 包含接口、数据库和云端识别逻辑，[`frontend/`](frontend/) 包含页面和器械素材，[`scripts/`](scripts/) 包含分开启动所需的脚本。
