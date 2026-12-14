@@ -1,5 +1,5 @@
 # models.py
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import date, datetime
 
@@ -35,3 +35,10 @@ class CheckinResponse(BaseModel):
     member_name: str
     member_phone: str
     checkin_time: str
+class EquipmentAvailabilityUpdate(BaseModel):
+    total_units: int = Field(ge=0)
+    in_use_units: int = Field(ge=0)
+
+class ZoneOccupancyUpdate(BaseModel):
+    people: int = Field(ge=0)
+    capacity: int = Field(gt=0)

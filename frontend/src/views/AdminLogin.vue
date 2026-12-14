@@ -18,10 +18,9 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import api from '../api'
 
 const router = useRouter()
-const API_BASE = 'http://localhost:8000/api'
 const username = ref('' )
 const password = ref('')
 const error = ref('')
@@ -29,14 +28,16 @@ const error = ref('')
 async function handleLogin() {
   error.value = ''
   try {
-    const response = await axios.post(`${API_BASE}/admin/login`, {
+    const response = await api.post(`/admin/login`, {
       username: username.value,
       password: password.value
     })
     localStorage.setItem('admin_token', response.data.token)
     router.push('/admin')
   } catch (err) {
-    error.value = err.response?.data?.detail || 'Login failed'
+    error.value = err.response
+      ? (err.response.data?.detail || `Login failed (HTTP ${err.response.status})`)
+      : 'Cannot reach the server. Start the backend and try again.'
   }
 }
 </script>

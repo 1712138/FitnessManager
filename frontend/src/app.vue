@@ -13,15 +13,39 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getMemberSession, touchMemberSession } from './memberSession'
 
 const route = useRoute()
+const router = useRouter()
+let sessionTimer
+const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart']
+
+function isMemberPage() { return route.path === '/member' || route.path === '/equipment' }
+function checkSession() {
+  if (isMemberPage() && !getMemberSession()) router.replace('/checkin')
+}
+function onActivity() {
+  if (isMemberPage() && !touchMemberSession()) router.replace('/checkin')
+}
+function onVisibilityChange() { if (!document.hidden) checkSession() }
+
+watch(() => route.path, checkSession)
+onMounted(() => {
+  activityEvents.forEach(event => window.addEventListener(event, onActivity, { passive: true }))
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  sessionTimer = window.setInterval(checkSession, 5000)
+  checkSession()
+})
+onUnmounted(() => {
+  activityEvents.forEach(event => window.removeEventListener(event, onActivity))
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.clearInterval(sessionTimer)
+})
 
 // 管理后台页面不显示顶部导航，只显示侧边栏
-const showNav = computed(() => {
-  return !route.path.startsWith('/admin')
-})
+const showNav = computed(() => !route.path.startsWith('/admin') && !['/member', '/equipment', '/checkin'].includes(route.path))
 </script>
 
 <style>

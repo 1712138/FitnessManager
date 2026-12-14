@@ -4,14 +4,15 @@
     <h1>Member Management</h1>
     
     <!-- 添加会员表单 -->
-    <div class="form-box">
+    <form class="form-box" @submit.prevent="addMember">
       <h2>Add Member</h2>
-      <input v-model="newMember.name" placeholder="Name" />
-      <input v-model="newMember.phone" placeholder="Phone" />
-      <input v-model="newMember.expire" type="date" placeholder="Membership Expiry" />
-      <input type="file" @change="handleFileChange" accept="image/*" />
-      <button @click="addMember">Add Member</button>
-    </div>
+      <input v-model.trim="newMember.name" placeholder="Name" aria-label="Name" required />
+      <input v-model.trim="newMember.phone" type="tel" placeholder="Phone" aria-label="Phone" required />
+      <input v-model="newMember.expire" type="date" aria-label="Membership Expiry" />
+      <input :key="fileInputKey" type="file" @change="handleFileChange" accept="image/*" aria-label="Face photo" required />
+      <button type="submit" :disabled="saving">{{ saving ? 'Adding...' : 'Add Member' }}</button>
+      <p v-if="formMessage" role="alert">{{ formMessage }}</p>
+    </form>
     
     <!-- 会员列表 -->
     <table>
@@ -21,6 +22,7 @@
           <th>Name</th>
           <th>Phone</th>
           <th>Expiry Date</th>
+          <th>Face</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -30,6 +32,7 @@
           <td>{{ member.name }}</td>
           <td>{{ member.phone }}</td>
           <td>{{ member.membership_expire || 'Not set' }}</td>
+          <td>{{ member.has_face ? 'Registered' : 'Missing photo' }}</td>
           <td>
             <button @click="deleteMember(member.id)">Delete</button>
           </td>
@@ -41,17 +44,19 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api from '../api'
 
-const API_BASE = 'http://localhost:8000/api'
 const members = ref([] )
 const newMember = ref({ name: '', phone: '', expire: '' })
 const selectedFile = ref(null)
+const fileInputKey = ref(0)
+const saving = ref(false)
+const formMessage = ref('')
 
 onMounted(() => loadMembers())
 
 async function loadMembers() {
-  const response = await axios.get(`${API_BASE}/members`)
+  const response = await api.get(`/members`)
   members.value = response.data
 }
 
@@ -59,31 +64,47 @@ function handleFileChange(event) {
   selectedFile.value = event.target.files[0]
 }
 
+function formatError(detail) {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail.map(item => {
+      const field = item.loc?.at(-1)
+      return `${field || 'Field'}: ${item.msg || 'Invalid value'}`
+    }).join('; ')
+  }
+  return 'Unknown error'
+}
+
 async function addMember() {
+  if (saving.value) return
+  formMessage.value = ''
+  if (!newMember.value.name || !newMember.value.phone) {
+    formMessage.value = 'Name and phone are required.'
+    return
+  }
   const formData = new FormData()
   formData.append('name', newMember.value.name)
   formData.append('phone', newMember.value.phone)
-  formData.append('membership_expire', newMember.value.expire)
-  if (selectedFile.value) {
-    formData.append('file', selectedFile.value)
-  }
-  
+  if (newMember.value.expire) formData.append('membership_expire', newMember.value.expire)
+  if (selectedFile.value) formData.append('file', selectedFile.value)
+  saving.value = true
   try {
-    await axios.post(`${API_BASE}/members`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-    alert('Added successfully')
+    await api.post('/members', formData)
+    formMessage.value = 'Added successfully.'
     newMember.value = { name: '', phone: '', expire: '' }
     selectedFile.value = null
-    loadMembers()
+    fileInputKey.value++
+    await loadMembers()
   } catch (err) {
-    alert('Failed to add: ' + (err.response?.data?.detail || 'Unknown error'))
+    formMessage.value = 'Failed to add: ' + formatError(err.response?.data?.detail)
+  } finally {
+    saving.value = false
   }
 }
 
 async function deleteMember(id) {
   if (confirm('Are you sure you want to delete?')) {
-    await axios.delete(`${API_BASE}/members/${id}`)
+    await api.delete(`/members/${id}`)
     loadMembers()
   }
 }

@@ -8,8 +8,19 @@ from tencentcloud.common.exception.tencent_cloud_sdk_exception import TencentClo
 from tencentcloud.iai.v20200303 import iai_client, models
 from config import TENCENT_SECRET_ID, TENCENT_SECRET_KEY, TENCENT_REGION, FACE_GROUP_ID
 
+def cloud_error_message(error: TencentCloudSDKException) -> str:
+    if error.get_code() == "ResourceUnavailable.NotExist":
+        return "Tencent Cloud Face Recognition is unavailable. Confirm that the service and face search are enabled in the console."
+    if error.get_code() == "InvalidParameterValue.GroupIdNotExist":
+        return "Face group not found. Create it in the Tencent Cloud console and check FACE_GROUP_ID in backend/.env."
+    if error.get_code() == "InvalidParameterValue.NoFaceInGroups":
+        return "No faces are registered in this group. Add a member with a clear face photo before checking in."
+    return f"Tencent Cloud face service error ({error.get_code()}). Please contact gym staff."
+
 # 初始化客户端（全局单例）
 try:
+    if not TENCENT_SECRET_ID or not TENCENT_SECRET_KEY:
+        raise ValueError("Tencent Cloud credentials are not configured")
     cred = credential.Credential(TENCENT_SECRET_ID, TENCENT_SECRET_KEY)
     client = iai_client.IaiClient(cred, TENCENT_REGION)
 except Exception as e:
@@ -43,9 +54,9 @@ def upload_face(image_base64: str, person_id: str) -> dict:
         }
     except TencentCloudSDKException as e:
         # 如果人员已存在，尝试添加人脸
-        if "PersonId" in str(e) and "already exists" in str(e) or True:
+        if "already exists" in str(e).lower():
             return add_face_to_existing_person(image_base64, person_id)
-        return {"success": False, "error": str(e)}
+        return {"success": False, "error": cloud_error_message(e)}
 
 def add_face_to_existing_person(image_base64: str, person_id: str) -> dict:
     """向已存在的人员添加新的人脸"""
@@ -63,7 +74,7 @@ def add_face_to_existing_person(image_base64: str, person_id: str) -> dict:
             "person_id": person_id
         }
     except TencentCloudSDKException as e:
-        return {"success": False, "error": str(e)}
+        return {"success": False, "error": cloud_error_message(e)}
 
 def search_face(image_base64: str) -> dict:
     """
@@ -94,7 +105,19 @@ def search_face(image_base64: str) -> dict:
         
         return {"success": False, "error": "No matching face recognized"}
     except TencentCloudSDKException as e:
-        return {"success": False, "error": str(e)}
+        return {"success": False, "error": cloud_error_message(e)}
+
+def detect_live_face(image_base64: str) -> dict:
+    """Return Tencent's static anti-spoof score for the same check-in frame."""
+    if not client:
+        return {"success": False, "error": "Tencent Cloud client not initialized"}
+    try:
+        req = models.DetectLiveFaceAccurateRequest()
+        req.Image = image_base64
+        resp = client.DetectLiveFaceAccurate(req)
+        return {"success": True, "score": float(resp.Score)}
+    except TencentCloudSDKException as e:
+        return {"success": False, "error": cloud_error_message(e)}
 
 def delete_person(person_id: str) -> dict:
     """删除人员（删除会员时同步调用）"""
@@ -104,4 +127,4 @@ def delete_person(person_id: str) -> dict:
         client.DeletePerson(req)
         return {"success": True}
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return {"success": False, "error": cloud_error_message(e)}

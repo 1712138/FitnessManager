@@ -3,8 +3,10 @@
   <div class="dashboard">
     <div class="sidebar">
       <h2>Admin Panel</h2>
+      <router-link to="/admin" class="overview-link">Overview</router-link>
       <router-link to="/admin/members">Member Management</router-link>
       <router-link to="/admin/checkins">Check-in Records</router-link>
+      <router-link to="/admin/equipment">Equipment Status</router-link>
       <a href="#" @click="logout">Logout</a>
     </div>
     <div class="content">
@@ -41,6 +43,10 @@ function logout() {
   padding: 10px;
   text-decoration: none;
   margin: 5px 0;
+}
+.sidebar a.router-link-active {
+  background: rgba(255,255,255,.14);
+  border-radius: 6px;
 }
 .sidebar a:hover {
   background: #409eff;

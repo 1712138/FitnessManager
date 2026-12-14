@@ -2,6 +2,9 @@
 <template>
   <div>
     <h1>Check-in Records</h1>
+    <button @click="loadRecords" :disabled="loading">{{ loading ? 'Loading...' : 'Refresh' }}</button>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="!loading && !error && records.length === 0">No check-in records yet.</p>
     <table>
       <thead>
         <tr>
@@ -18,7 +21,7 @@
           <td>{{ record.member_id }}</td>
           <td>{{ record.member_name }}</td>
           <td>{{ record.member_phone }}</td>
-          <td>{{ record.checkin_time }}</td>
+          <td>{{ formatTime(record.checkin_time) }}</td>
         </tr>
       </tbody>
     </table>
@@ -27,15 +30,34 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api from '../api'
 
-const API_BASE = 'http://localhost:8000/api'
-const records = ref([] )
+const records = ref([])
+const loading = ref(false)
+const error = ref('')
 
-onMounted(async () => {
-  const response = await axios.get(`${API_BASE}/checkins`)
-  records.value = response.data
-})
+onMounted(loadRecords)
+
+async function loadRecords() {
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await api.get('/checkins')
+    records.value = response.data
+  } catch (err) {
+    error.value = err.response?.data?.detail || 'Failed to load check-in records.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function formatTime(value) {
+  if (!value) return ''
+  // SQLite CURRENT_TIMESTAMP stores UTC without a timezone suffix.
+  const iso = value.includes('T') ? value : value.replace(' ', 'T') + 'Z'
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
 </script>
 
 <style scoped>

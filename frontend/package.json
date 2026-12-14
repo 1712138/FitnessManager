@@ -2,12 +2,17 @@
   "name": "gym-face-checkin",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-mediapipe.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "vite build",
+    "test": "node --test scripts/test-member-session.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.1.1",
     "axios": "^1.16.1",
     "vue": "^3.4.0",
     "vue-router": "^4.3.0"

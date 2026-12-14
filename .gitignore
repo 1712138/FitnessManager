@@ -1,7 +1,10 @@
-frontend/node_modules
-frontend/dist
-backend/__pycache__
+frontend/node_modules/
+frontend/dist/
+frontend/public/mediapipe/
+backend/__pycache__/
 backend/gym.db
-frontend/dist/index.html
-frontend/dist/assets/index-Du4LjN7M.css
-frontend/dist/assets/index-U8QkrnfJ.js
+backend/id_*
+backend/.env
+.env
+.DS_Store
+backend/.venv/
