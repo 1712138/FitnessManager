@@ -11,7 +11,7 @@ FitnessManager 是一个面向健身房前台、会员和管理员的毕业设�
 1. 安装 Python 3.10+ 和 Node.js 18+。前端推荐使用 Node.js 24 LTS。
 2. 在腾讯云开通人脸识别服务并创建人员库。
 3. 将 [`backend/.env.example`](backend/.env.example) 复制为 `backend/.env`，填写 `TENCENT_SECRET_ID`、`TENCENT_SECRET_KEY` 和 `FACE_GROUP_ID`，并设置新的 `ADMIN_PASSWORD`。服务启动时会据此创建或更新管理员密码。请将真实凭据留在本地 `.env`。
-4. 在项目根目录运行启动脚本。
+4. 在包含 `start.py` 的项目根目录运行启动脚本。
 
    **macOS**
 
@@ -22,10 +22,10 @@ FitnessManager 是一个面向健身房前台、会员和管理员的毕业设�
    **Windows PowerShell**
 
    ```powershell
-   py start.py
+   python .\start.py
    ```
 
-   Windows 上也可使用 `python start.py`。加上 `--no-browser` 可跳过打开浏览器。
+   如果已安装 Windows Python Launcher，也可使用 `py .\start.py`。加上 `--no-browser` 可跳过打开浏览器。
 
 启动脚本会启动前后端并打开签到页。保持终端运行，按 `Ctrl+C` 可停止此脚本启动的服务。后端使用 `backend/.venv`，脚本可以在 macOS 的 Python 3.9 下启动，再为后端选择 Python 3.10 或更高版本。
 
@@ -52,10 +52,15 @@ FitnessManager 是一个面向健身房前台、会员和管理员的毕业设�
 cd backend
 .venv/bin/python -m unittest discover -s tests -v
 cd ../frontend
-npm test
+npm ci
 npm run build
+npm test
 ```
 
-Windows 后端测试请使用 `.venv\Scripts\python.exe -m unittest discover -s tests -v`。更多验证步骤见 [签到验证记录](docs/checkin-validation.md)。
+Windows 后端测试请使用 `backend` 目录中的 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。
+
+如果构建复制 `vision_wasm_internal.js` 时出现 `ENOENT`，请确认 `npm ci` 已成功完成，再重新构建。即使前端单元测试通过，也需要运行构建来验证 MediaPipe WASM 文件能否成功复制。
+
+更多验证步骤见 [签到验证记录](docs/checkin-validation.md)。
 
 项目的 [`backend/`](backend/) 包含接口、数据库和云端识别逻辑，[`frontend/`](frontend/) 包含页面和器械素材，[`scripts/`](scripts/) 包含分开启动所需的脚本。

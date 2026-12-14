@@ -10,7 +10,7 @@ Install Python 3.10+ and Node.js 18+ (Node.js 24 LTS recommended). Enable the Te
 
 ## Start the whole project
 
-From the `FitnessManager-main` folder, run **one command**. The launcher starts the API and website, opens the check-in page, and stops the services it started when you press `Ctrl+C`. It reuses this project's services if they are already running.
+From the project root containing `start.py`, run **one command**. The launcher starts the API and website, opens the check-in page, and stops the services it started when you press `Ctrl+C`. It reuses this project's services if they are already running.
 
 macOS:
 
@@ -21,10 +21,10 @@ python3 start.py
 Windows PowerShell:
 
 ```powershell
-py start.py
+python .\start.py
 ```
 
-If `py` is unavailable on Windows, use `python start.py`. For a headless start, add `--no-browser`. Set up `backend/.env` first as described above. Leave the terminal open while using the website.
+If you have the Windows Python Launcher, you can also use `py .\start.py`. For a headless start, add `--no-browser`. Set up `backend/.env` first as described above. Leave the terminal open while using the website.
 
 The launcher can run with the macOS system Python 3.9 used by some VS Code setups. The backend still needs Python 3.10+ and runs from `backend/.venv`; the startup script selects a suitable version when creating that environment. If you debug backend code in VS Code, select `backend/.venv/bin/python` as the interpreter on macOS.
 
@@ -89,14 +89,27 @@ Browser detection uses the official [MediaPipe Face Detector](https://developers
 
 To validate the local implementation without calling Tencent Cloud:
 
-```text
-cd backend
-.venv/bin/python -m unittest discover -s tests -v  # macOS
-# Windows: .venv\Scripts\python.exe -m unittest discover -s tests -v
-cd ../frontend
+On macOS, run the backend tests from `backend`:
+
+```zsh
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+On Windows, run this from `backend` after the launcher creates the virtual environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+On either platform, run these commands from `frontend`:
+
+```sh
+npm ci
 npm run build
 npm test
 ```
+
+If the build reports `ENOENT` while copying `vision_wasm_internal.js`, check that `npm ci` completed successfully and rerun the build. The build checks that the MediaPipe WASM files can be copied even when the frontend unit tests pass.
 
 The 12 area counts initially contain **sample values**. The app has no people-counting sensors, so it does not claim these are live measurements. Staff can replace a sample count with a current reading through the administrator-only `PUT /api/zones/{slug}` endpoint; the public `GET /api/zones` response marks each count as `demo` or `staff`. The floor plan labels sample counts accordingly.
 
